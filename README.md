@@ -43,40 +43,49 @@ cd MLops1
 
 ```bash
 # Iniciar todos os serviços
-docker-compose up -d
+docker compose up -d
 
 # Ver status dos containers
-docker-compose ps
+docker compose ps
 
 # Ver logs
-docker-compose logs -f ml-api
-docker-compose logs -f jenkins
+docker compose logs -f ml-api
+docker compose logs -f jenkins
 ```
 
 ### 3. Acessar os serviços
 
-- **API Flask**: http://localhost:5000 ou http://localhost/api/ (via nginx)
-- **Jenkins**: http://localhost:8080 ou http://localhost/jenkins/ (via nginx)
-- **Health Check**: http://localhost/health
+- **API Flask**: http://localhost:5001 (⚠️ Porta 5001 devido ao AirPlay do macOS na 5000)
+- **Jenkins**: http://localhost:8080
+- **Health Check**: Disponível via healthcheck do Docker
 
 ## 📊 Serviços Docker
 
 ### ml-api
-- **Porta**: 5000 (5000:5000)
-- **Função**: API Flask com modelo de ML
-- **Healthcheck**: Habilitado
+- **Porta**: 5001 (5001:5000) - Mapeamento host:container
+- **Função**: API Flask com modelo de ML Random Forest
+- **Features**: 
+  - Predição com nomes de espécies (Setosa, Versicolor, Virginica)
+  - Interface web moderna com gradientes e animações
+  - Health check automático
+- **Healthcheck**: Habilitado (intervalo: 30s)
 - **Restart**: unless-stopped
 
 ### jenkins
-- **Porta**: 8080 (8080:8080)
-- **Função**: Servidor CI/CD
+- **Porta**: 8080 (8080:8080) e 50000 (50000:50000)
+- **Função**: Servidor CI/CD com Docker integrado
+- **Features**:
+  - Docker CLI instalado
+  - Plugins: docker-workflow, git, pipeline-stage-view
+  - Acesso ao Docker socket do host
 - **Volumes**: Jenkins home persistente, Docker socket para builds
 - **Restart**: unless-stopped
 
-### nginx
+### nginx (OPCIONAL - Comentado por padrão)
 - **Porta**: 80 (80:80), 443 (443:443)
 - **Função**: Reverse proxy e balanceador de carga
 - **Configuração**: nginx.conf
+- **Nota**: Descomente no docker-compose.yaml para usar
 
 ## 🧪 Testes
 
