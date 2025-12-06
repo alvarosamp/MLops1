@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # Serviço da API Flask com o Modelo de ML
+  ml-api:
+    build:
+      context: .
+      dockerfile: Api/Dockefile
+    container_name: ml-api-container
+    ports:
+      - "5001:5000"  # Porta 5001 no host, 5000 no container
+    environment:
+      - FLASK_ENV=production
+      - FLASK_APP=Api/app.py
+    volumes:
+      # Montar o diretório do modelo para persistência
+      - ./Model:/app/Model:ro
+      # Montar logs (opcional)
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - ml-network
+
+  # Serviço Jenkins para CI/CD
+  jenkins:
+    build:
+      context: ./custom_jenkins
+      dockerfile: Dockerfile
+    container_name: jenkins-container
+    privileged: true
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - JENKINS_OPTS=--httpPort=8080
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      # Jenkins home para persistência
+      - jenkins-home:/var/jenkins_home
+      # Docker socket para comunicação com Docker daemon do host
+      - /var/run/docker.sock:/var/run/docker.sock:rw
+      # Docker binário (para garantir compatibilidade)
+      - /usr/local/bin/docker:/usr/local/bin/docker:ro
+      # Projeto local para builds
+      - ./:/workspace:rw
+    restart: unless-stopped
+    networks:
+      - ml-network
+    user: root
+
+  # Serviço opcional: Nginx como reverse proxy
+  # Descomente para usar
+  # nginx:
+  #   image: nginx:alpine
+  #   container_name: nginx-container
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./ssl:/etc/nginx/ssl:ro
+  #   depends_on:
+  #     - ml-api
+  #   networks:
+  #     - ml-network
+  #   restart: unless-stopped
+
+# Volumes nomeados para persistência
+volumes:
+  jenkins-home:
+    driver: local
+
+# Rede personalizada para comunicação entre serviços
+networks:
+  ml-network:
+    driver: bridge

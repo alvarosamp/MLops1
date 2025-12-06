@@ -1,0 +1,30 @@
+# Use a lightweight Python image with specific version for reproducibility
+FROM python:3.13-slim
+
+# Set environment variables to prevent Python from writing .pyc files & Ensure Python output is not buffered
+# This reduces the docker image size further
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Set the working directory
+WORKDIR /app
+
+# Copy the entire project structure
+COPY . .
+
+# Install required packages but do not store cache files to reduce image size
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Train the model before running the application
+RUN cd Model && python train.py && cd ..
+
+# Expose the port that Flask will run on
+EXPOSE 5000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:5000')" || exit 1
+
+# Command to run the app
+CMD ["python", "-m", "flask", "--app", "Api/app", "run", "--host", "0.0.0.0"]
